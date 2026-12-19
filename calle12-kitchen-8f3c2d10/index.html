@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Calle 12 — Cocina 3D (V1 Roble & Taj Mahal)</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#0b0e14;--panel:rgba(16,20,28,.88);--panel-solid:#121720;--line:rgba(255,255,255,.12);
+  --tx:#f2f4f8;--mut:#9aa5b8;--gold:#d5ae63;--gold2:#f2d493;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100vw;height:100dvh;overflow:hidden;background:radial-gradient(120% 90% at 50% 25%,#1e2430 0%,#0e121a 60%,#080a0f 100%);color:var(--tx);font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+#gl{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+#hud-left{position:fixed;left:calc(10px + var(--safe-l));top:calc(10px + var(--safe-t));z-index:10;display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.38);transition:opacity .2s,transform .2s;max-width:calc(100vw - 145px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud-left .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+#hud-left b{font-weight:700;color:#fff;font-size:12px}
+#hud-left span#ver-label{color:var(--gold2);font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#hud-right{position:fixed;right:calc(10px + var(--safe-r));top:calc(10px + var(--safe-t));z-index:10;display:flex;align-items:center;gap:6px;transition:opacity .2s,transform .2s}
+.fab{display:flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--tx);font-weight:600;font-size:12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.38)}
+.fab.icon{width:34px;padding:0;justify-content:center}
+.fab.on{border-color:rgba(213,174,99,.7);color:var(--gold2)}
+.fab svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#lang{padding:0 4px;gap:0}
+#lang button{padding:0 6px;height:100%;font-weight:700;font-size:11px;color:var(--mut);letter-spacing:.04em}
+#lang button.on{color:var(--gold2)}
+#lang .sep{color:var(--line);font-size:11px}
+#cam-bar{position:fixed;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(0,0,0,.42);transition:opacity .2s,transform .2s;max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none}
+#cam-bar::-webkit-scrollbar{display:none}
+#cam-bar button{padding:6px 11px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
+#cam-bar button.on{background:rgba(213,174,99,.22);color:var(--gold2)}
+body.clean #hud-left,body.clean #hud-right,body.clean #cam-bar{opacity:0;pointer-events:none;transform:translateY(-8px)}
+body.clean #cam-bar{transform:translate(-50%,12px)}
+#btn-restore{position:fixed;right:calc(12px + var(--safe-r));top:calc(12px + var(--safe-t));z-index:12;opacity:0;pointer-events:none;transition:opacity .2s}
+body.clean #btn-restore{opacity:.85;pointer-events:auto}
+#backdrop{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.48);opacity:0;pointer-events:none;transition:opacity .22s}
+#backdrop.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;z-index:25;width:min(320px,88vw);background:var(--panel-solid);border-left:1px solid var(--line);padding:calc(14px + var(--safe-t)) 16px calc(18px + var(--safe-b));overflow-y:auto;transform:translateX(102%);transition:transform .24s cubic-bezier(.22,1,.36,1);box-shadow:-16px 0 40px rgba(0,0,0,.55)}
+#drawer.open{transform:translateX(0)}
+.dr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.dr-head h2{margin:0;font-size:15px;font-weight:700;color:#fff}
+.dr-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;color:var(--tx)}
+.sec{margin-bottom:16px}
+.sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.05);padding:3px;border-radius:10px;border:1px solid var(--line)}
+.seg button{flex:1;padding:7px 6px;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--mut);transition:all .15s}
+.seg button.on{background:rgba(213,174,99,.24);color:var(--gold2)}
+.ver-list{display:flex;flex-direction:column;gap:6px}
+.ver-btn{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:10px;text-align:left;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:all .15s}
+.ver-btn.on{background:rgba(213,174,99,.16);border-color:rgba(213,174,99,.55)}
+.ver-btn.soon{opacity:.55;cursor:default}
+.ver-swatch{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.25)}
+.ver-info{flex:1;min-width:0}
+.ver-info b{display:block;font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver-info small{display:block;font-size:10.5px;color:var(--mut)}
+.ver-badge{font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--mut)}
+.ver-btn.on .ver-badge{background:rgba(213,174,99,.25);color:var(--gold2)}
+.row-sw{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
+.row-sw span{font-size:12.5px;font-weight:600}
+.pill{width:36px;height:20px;border-radius:999px;background:rgba(255,255,255,.16);position:relative;transition:background .18s}
+.pill::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.row-sw.on .pill{background:var(--gold)}
+.row-sw.on .pill::after{transform:translateX(16px)}
+.range-wrap{padding:6px 11px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);margin-top:-2px;margin-bottom:8px}
+.range-wrap input[type=range]{width:100%;accent-color:var(--gold)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cbtn{padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--tx);text-align:center}
+.cbtn.on{border-color:rgba(213,174,99,.6);color:var(--gold2);background:rgba(213,174,99,.14)}
+.spec-box{padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:11.5px;color:var(--mut);line-height:1.45}
+.spec-box b{color:var(--tx)}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.mlabel{position:absolute;transform:translate(-50%,-50%);padding:3px 7px;border-radius:6px;background:rgba(12,16,24,.84);border:1px solid rgba(213,174,99,.5);color:#fff;font-size:10.5px;font-weight:600;white-space:nowrap;backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.mlabel small{display:block;font-size:9.5px;color:var(--gold2);font-weight:500}
+#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(120% 90% at 50% 25%,#1b212c 0%,#0b0e14 70%);transition:opacity .35s}
+#loader.hide{opacity:0;pointer-events:none}
+.spin{width:34px;height:34px;border-radius:50%;border:2.5px solid rgba(213,174,99,.22);border-top-color:var(--gold);animation:sp .85s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#load-txt{font-size:12.5px;color:var(--mut);font-weight:500}
+#err-box{display:none;max-width:86vw;padding:12px 14px;border-radius:10px;background:rgba(180,40,40,.22);border:1px solid rgba(255,100,100,.45);color:#ffd2d2;font-size:12px;text-align:center}
+@media (max-width:440px){#hud-left{left:8px;padding:5px 9px;gap:5px;max-width:calc(100vw - 135px)}#hud-left b,#hud-left span#ver-label{font-size:11px}#hud-right{right:8px;gap:4px}.fab{height:31px;padding:0 9px;font-size:11px}.fab.icon{width:31px}#lang{position:fixed;left:calc(8px + var(--safe-l));top:calc(48px + var(--safe-t));height:28px}#cam-bar button{padding:5px 9px;font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="hud-left" title="Calle 12 — Cocina 3D">
+  <span class="dot" id="ver-dot"></span>
+  <b>Calle 12</b>
+  <span id="ver-label">V1 · Roble + Taj Mahal</span>
+</div>
+<div id="hud-right">
+  <div class="fab" id="lang" role="group" aria-label="Idioma / Language">
+    <button type="button" data-lang="es" class="on" aria-pressed="true">ES</button><span class="sep">|</span><button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <button type="button" class="fab icon" id="btn-fs" aria-label="Pantalla completa">
+    <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+  </button>
+  <button type="button" class="fab" id="btn-menu" aria-label="Menú">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <span data-i18n="menu">Menú</span>
+  </button>
+</div>
+<button type="button" class="fab" id="btn-restore">
+  <svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+  <span data-i18n="exit_clean">Salir</span>
+</button>
+<div id="cam-bar" role="toolbar" aria-label="Vistas">
+  <button type="button" data-cam="hero" class="on" data-i18n="cam_hero">Hero</button>
+  <button type="button" data-cam="run" data-i18n="cam_run">Cocina</button>
+  <button type="button" data-cam="counter" data-i18n="cam_counter">Encimera</button>
+  <button type="button" data-cam="top" data-i18n="cam_top">Planta</button>
+</div>
+<div id="backdrop"></div>
+<aside id="drawer" aria-label="Opciones">
+  <div class="dr-head">
+    <h2 data-i18n="drawer_title">Cocina Calle 12 · 3D</h2>
+    <button type="button" class="dr-close" id="btn-close" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="sec">
+    <div class="sec-lbl"><span data-i18n="sec_versions">Versiones de acabado</span></div>
+    <div class="ver-list" id="ver-list"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-lbl"><span data-i18n="sec_cams">Vistas rápidas</span></div>
+    <div class="cgrid" id="cam-grid">
+      <button type="button" class="cbtn on" data-cam="hero" data-i18n="cam_hero">Hero</button>
+      <button type="button" class="cbtn" data-cam="run" data-i18n="cam_run">Cocina</button>
+      <button type="button" class="cbtn" data-cam="counter" data-i18n="cam_counter">Encimera</button>
+      <button type="button" class="cbtn" data-cam="top" data-i18n="cam_top">Planta</button>
+      <button type="button" class="cbtn" data-cam="reset" data-i18n="cam_reset" style="grid-column:span 2">Restablecer cámara</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-lbl"><span data-i18n="sec_walls">Muros y techo</span></div>
+    <div class="seg" id="seg-walls">
+      <button type="button" data-walls="auto" class="on" data-i18n="walls_auto">Auto</button>
+      <button type="button" data-walls="full" data-i18n="walls_full">Completa</button>
+      <button type="button" data-walls="half" data-i18n="walls_half">Medio</button>
+      <button type="button" data-walls="hide" data-i18n="walls_hide">Ocultar</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="row-sw" id="sw-cut"><span data-i18n="cut_label">Corte horizontal</span><div class="pill"></div></div>
+    <div class="range-wrap" id="cut-wrap" style="display:none">
+      <div class="sec-lbl" style="margin-bottom:4px"><span data-i18n="cut_height">Altura de corte</span><span id="cut-val" style="color:var(--gold2)">1.65 m</span></div>
+      <input type="range" id="rng-cut" min="0.40" max="2.95" step="0.05" value="1.65">
+    </div>
+    <div class="row-sw" id="sw-dims"><span data-i18n="dims_label">Medidas NKBA</span><div class="pill"></div></div>
+    <div class="row-sw" id="sw-clean"><span data-i18n="clean_label">Vista limpia (sin HUD)</span><div class="pill"></div></div>
+  </div>
+  <div class="sec">
+    <div class="sec-lbl"><span data-i18n="sec_specs">Resumen técnico</span></div>
+    <div class="spec-box" id="spec-box"></div>
+  </div>
+</aside>
+<div id="loader">
+  <div class="spin"></div>
+  <div id="load-txt">Cargando cocina 3D en alta resolución…</div>
+  <div id="err-box"></div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const VERSIONS = [
+  {
+    id: "v1",
+    url: "./calle-12-kitchen-v1-oak.glb",
+    parts: ["./calle-12-kitchen-v1-oak.part1.glb", "./calle-12-kitchen-v1-oak.part2.glb", "./calle-12-kitchen-v1-oak.part3.glb", "./calle-12-kitchen-v1-oak.part4.glb"],
+    swatch: "linear-gradient(135deg,#c7a57b 0%,#e6dac6 55%,#d5ae63 100%)",
+    dot: "#d5ae63",
+    ready: true,
+    es: {
+      short: "V1 · Roble + Taj Mahal",
+      name: "V1 · Roble Cálido & Putty",
+      sub: "Cuarcita Taj Mahal · Bronce cepillado",
+      spec: "<b>Acabados V1:</b> Muebles bajos y campana acanalada en roble blanco natural, altos en laca putty mate, mesón y salpicadero en cuarcita Taj Mahal apomazada, grifería y herrajes en bronce cepillado, iluminación LED 2700K.<br><b>Cumplimiento NKBA/IRC:</b> 10/10 · Pasillo libre 1.02 m (40.2\"), placa inducción, lavavajillas 18\" integrado, 3 tomas GFCI."
+    },
+    en: {
+      short: "V1 · Warm Oak & Putty",
+      name: "V1 · Warm Oak & Putty",
+      sub: "Taj Mahal quartzite · Brushed brass",
+      spec: "<b>V1 Finishes:</b> Natural white oak base cabinets & fluted hood, matte putty uppers, honed Taj Mahal quartzite counter & slab backsplash, brushed brass pulls & gooseneck faucet, 2700K under-cabinet LEDs.<br><b>NKBA/IRC Check:</b> 10/10 · 40.2\" clear aisle, induction cooktop, 18\" panel-ready dishwasher, 3 GFCI outlets."
+    }
+  },
+  {
+    id: "v2", url: "./calle-12-kitchen-v2-walnut.glb",
+    swatch: "linear-gradient(135deg,#4f3423 0%,#e8e4dc 60%,#b89658 100%)", dot: "#8d6245", ready: false,
+    es: { short: "V2 · Nogal + Mármol", name: "V2 · Nogal Oscuro & Mármol", sub: "Próximamente", spec: "" },
+    en: { short: "V2 · Dark Walnut & Marble", name: "V2 · Dark Walnut & Marble", sub: "Coming next", spec: "" }
+  },
+  {
+    id: "v3", url: "./calle-12-kitchen-v3-sage.glb",
+    swatch: "linear-gradient(135deg,#6f7f6d 0%,#d7c1a3 60%,#c8a86b 100%)", dot: "#7d917a", ready: false,
+    es: { short: "V3 · Salvia + Roble", name: "V3 · Verde Salvia & Roble Claro", sub: "Próximamente", spec: "" },
+    en: { short: "V3 · Sage & Light Oak", name: "V3 · Sage Green & Light Oak", sub: "Coming next", spec: "" }
+  },
+  {
+    id: "v4", url: "./calle-12-kitchen-v4-charcoal.glb",
+    swatch: "linear-gradient(135deg,#2b2e33 0%,#635243 60%,#b5b8bc 100%)", dot: "#6d7685", ready: false,
+    es: { short: "V4 · Carbón + Roble", name: "V4 · Carbón Mate & Roble Ahumado", sub: "Próximamente", spec: "" },
+    en: { short: "V4 · Charcoal & Smoked Oak", name: "V4 · Matte Charcoal & Smoked Oak", sub: "Coming next", spec: "" }
+  }
+];
+
+const I18N = {
+  es: {
+    title: "Calle 12 — Cocina 3D", menu: "Menú", exit_clean: "Salir", drawer_title: "Cocina Calle 12 · 3D",
+    sec_versions: "Versiones de acabado", sec_cams: "Vistas rápidas", sec_walls: "Muros y techo", sec_specs: "Resumen técnico",
+    cam_hero: "Hero", cam_run: "Cocina", cam_counter: "Encimera", cam_top: "Planta", cam_reset: "Restablecer cámara",
+    walls_auto: "Auto", walls_full: "Completa", walls_half: "Medio", walls_hide: "Ocultar",
+    cut_label: "Corte horizontal", cut_height: "Altura de corte", dims_label: "Medidas NKBA", clean_label: "Vista limpia (sin HUD)",
+    badge_active: "Activa", badge_ready: "Ver", badge_soon: "Pronto", loading: "Cargando cocina 3D en alta resolución…"
+  },
+  en: {
+    title: "Calle 12 — 3D Kitchen", menu: "Menu", exit_clean: "Exit", drawer_title: "Calle 12 Kitchen · 3D",
+    sec_versions: "Finish Versions", sec_cams: "Camera Views", sec_walls: "Walls & Ceiling", sec_specs: "Technical Summary",
+    cam_hero: "Hero", cam_run: "Full Run", cam_counter: "Counter", cam_top: "Top Plan", cam_reset: "Reset Camera",
+    walls_auto: "Auto", walls_full: "Full", walls_half: "Half", walls_hide: "Hide",
+    cut_label: "Horizontal Section Cut", cut_height: "Cut height", dims_label: "NKBA Dimensions", clean_label: "Clean View (Hide HUD)",
+    badge_active: "Active", badge_ready: "Load", badge_soon: "Next", loading: "Loading high-resolution 3D kitchen…"
+  }
+};
+
+const PINS = [
+  { pos: [-0.28, 0.12, 0.05], es: ["Pasillo libre", "1.02 m (40.2\")"], en: ["Clear Aisle", "40.2\" (1.02 m)"] },
+  { pos: [0.48, 0.96, 0.35], es: ["Fregadero + Llave", "Zona húmeda"], en: ["Undermount Sink", "Brass Faucet"] },
+  { pos: [0.48, 0.96, -0.78], es: ["Inducción", "Apoyo 24\" / 12\""], en: ["Induction Cooktop", "24\" / 12\" Landing"] },
+  { pos: [0.46, 1.55, -0.78], es: ["Campana Roble", "29.7\" libre"], en: ["Fluted Oak Hood", "29.7\" Clear"] },
+  { pos: [0.46, 1.25, 0.98], es: ["Nevera Integrada", "Apoyo 15\""], en: ["Integrated Fridge", "15\" Landing"] },
+  { pos: [-0.01, 1.25, -1.48], es: ["Puerta Norte", "0.95 m × 2.20 m"], en: ["North Glass Door", "0.95 m × 2.20 m"] }
+];
+
+const qs = new URLSearchParams(location.search);
+let lang = (qs.get("lang") || localStorage.getItem("c12_kitchen_lang") || "es").toLowerCase();
+if (lang !== "es" && lang !== "en") lang = "es";
+
+const state = { versionId: "v1", walls: "auto", cutOn: false, cutHeight: 1.65, dimsOn: false, clean: false, activeCam: "hero" };
+
+const canvas = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x11151d);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+scene.environmentIntensity = 0.65;
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 45);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.rotateSpeed = 0.72;
+controls.panSpeed = 0.75;
+controls.minDistance = 0.45;
+controls.maxDistance = 7.5;
+controls.maxPolarAngle = Math.PI * 0.54;
+
+const hemi = new THREE.HemisphereLight(0xfff7ec, 0x7a6856, 0.62);
+scene.add(hemi);
+
+const northDay = new THREE.DirectionalLight(0xfff9f0, 1.50);
+northDay.position.set(-0.35, 2.35, -3.4);
+northDay.target.position.set(0.35, 0.9, 0.4);
+northDay.castShadow = true;
+northDay.shadow.mapSize.set(1024, 1024);
+northDay.shadow.camera.near = 0.5;
+northDay.shadow.camera.far = 8.0;
+northDay.shadow.camera.left = -2.2;
+northDay.shadow.camera.right = 2.2;
+northDay.shadow.camera.top = 2.5;
+northDay.shadow.camera.bottom = -1.5;
+northDay.shadow.bias = -0.0005;
+northDay.shadow.normalBias = 0.015;
+scene.add(northDay, northDay.target);
+
+const ceilFill = new THREE.DirectionalLight(0xffe9cf, 0.72);
+ceilFill.position.set(-1.4, 2.8, 1.8);
+ceilFill.target.position.set(0.45, 1.0, -0.2);
+scene.add(ceilFill, ceilFill.target);
+
+const warmColor = 0xffcf91;
+const ledPositions = [
+  [0.44, 1.35, 0.50, 1.45, 2.4],
+  [0.44, 1.35, -0.26, 1.35, 2.4],
+  [0.44, 1.35, -1.25, 0.90, 2.0],
+  [0.58, 2.34, -0.26, 1.25, 1.8],
+  [-0.68, 2.05, -0.41, 0.60, 2.5]
+];
+for (const [x, y, z, inten, dist] of ledPositions) {
+  const pl = new THREE.PointLight(warmColor, inten, dist, 1.55);
+  pl.position.set(x, y, z);
+  scene.add(pl);
+}
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), state.cutHeight);
+const gltfLoader = new GLTFLoader();
+const loadedModels = new Map();
+let activeRoot = null;
+let sceneParts = { westWalls: [], southWalls: [], northWalls: [], eastWalls: [], ceiling: [], allWalls: [], allMats: [] };
+
+function decodeMaybeHexGlb(arrayBuffer) {
+  const u8 = new Uint8Array(arrayBuffer);
+  if (u8.length >= 4 && u8[0] === 0x67 && u8[1] === 0x6c && u8[2] === 0x54 && u8[3] === 0x46) return arrayBuffer;
+  const text = new TextDecoder("ascii").decode(u8).replace(/\s+/g, "");
+  if (text.startsWith("676c5446")) {
+    const out = new Uint8Array(text.length >> 1);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(text.substr(i * 2, 2), 16);
+    return out.buffer;
+  }
+  throw new Error("Unrecognized GLB format");
+}
+
+function classifyParts(root) {
+  const p = { westWalls: [], southWalls: [], northWalls: [], eastWalls: [], ceiling: [], allWalls: [], allMats: [] };
+  const matSet = new Set();
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    const n = obj.name || "";
+    if (/^Ceil_|Downlight_/i.test(n)) { p.ceiling.push(obj); }
+    else if (/^Wall_West|KH_Sconce/i.test(n)) { p.westWalls.push(obj); p.allWalls.push(obj); }
+    else if (/^Wall_South/i.test(n)) { p.southWalls.push(obj); p.allWalls.push(obj); }
+    else if (/^Wall_North/i.test(n)) { p.northWalls.push(obj); p.allWalls.push(obj); }
+    else if (/^Wall_East/i.test(n)) { p.eastWalls.push(obj); p.allWalls.push(obj); }
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (!m || matSet.has(m)) continue;
+      matSet.add(m);
+      p.allMats.push(m);
+      m.envMapIntensity = m.metalness > 0.5 ? 1.30 : 0.72;
+      if (m.name && /Hero_FrostedGlass|Hero_LED_2700K|Hero_Downlight|Hero_LampShade/i.test(m.name)) obj.castShadow = false;
+    }
+  });
+  return p;
+}
+
+async function loadVersion(verId) {
+  const v = VERSIONS.find((x) => x.id === verId);
+  if (!v || !v.ready) return;
+  const loaderEl = document.getElementById("loader");
+  const errEl = document.getElementById("err-box");
+  errEl.style.display = "none";
+  if (!loadedModels.has(verId)) {
+    loaderEl.classList.remove("hide");
+    document.getElementById("load-txt").textContent = I18N[lang].loading;
+    let rawBuf;
+    const resp = (v.parts && v.parts.length) ? { ok: false, status: 404 } : await fetch(v.url);
+    if (resp.ok) {
+      rawBuf = await resp.arrayBuffer();
+    } else if (v.parts && v.parts.length) {
+      const chunks = await Promise.all(v.parts.map(async (u) => {
+        const r = await fetch(u);
+        if (!r.ok) throw new Error("HTTP " + r.status + " loading " + u);
+        return (await r.text()).replace(/\s+/g, "");
+      }));
+      rawBuf = new TextEncoder().encode(chunks.join("")).buffer;
+    } else {
+      throw new Error("HTTP " + resp.status + " loading " + v.url);
+    }
+    const glbBuf = decodeMaybeHexGlb(rawBuf);
+    const gltf = await new Promise((resolve, reject) => gltfLoader.parse(glbBuf, "", resolve, reject));
+    const root = gltf.scene;
+    const parts = classifyParts(root);
+    loadedModels.set(verId, { root, parts });
+  }
+  if (activeRoot) scene.remove(activeRoot);
+  const entry = loadedModels.get(verId);
+  activeRoot = entry.root;
+  sceneParts = entry.parts;
+  scene.add(activeRoot);
+  state.versionId = verId;
+  applyVisualState();
+  renderVersionUI();
+  loaderEl.classList.add("hide");
+}
+
+let camAnim = null;
+function getPreset(name) {
+  const portrait = window.innerHeight > window.innerWidth;
+  switch (name) {
+    case "hero":
+      return portrait
+        ? { pos: [-0.70, 1.38, 1.54], tgt: [0.36, 1.24, -0.32], fov: 58 }
+        : { pos: [-0.64, 1.38, 1.48], tgt: [0.36, 1.32, -0.62], fov: 48 };
+    case "run":
+      return portrait
+        ? { pos: [-2.95, 1.52, 0.05], tgt: [0.42, 1.30, -0.02], fov: 54 }
+        : { pos: [-2.55, 1.50, 0.05], tgt: [0.42, 1.28, -0.02], fov: 46 };
+    case "counter":
+      return portrait
+        ? { pos: [-0.45, 1.32, 0.72], tgt: [0.48, 0.96, -0.25], fov: 48 }
+        : { pos: [-0.38, 1.28, 0.62], tgt: [0.48, 0.96, -0.25], fov: 42 };
+    case "top":
+      return portrait
+        ? { pos: [-0.05, 4.95, 0.35], tgt: [0.05, 0.45, -0.02], fov: 48 }
+        : { pos: [-0.05, 4.35, 0.35], tgt: [0.05, 0.45, -0.02], fov: 44 };
+    default: return getPreset("hero");
+  }
+}
+
+function applyPreset(name, instant) {
+  const key = name === "reset" ? "hero" : name;
+  state.activeCam = key;
+  const p = getPreset(key);
+  document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("on", b.dataset.cam === key));
+  if (instant) {
+    camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    controls.target.set(p.tgt[0], p.tgt[1], p.tgt[2]);
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+    controls.update();
+    camAnim = null;
+    updateAutoWalls();
+    return;
+  }
+  camAnim = {
+    t0: performance.now(), dur: 520,
+    p0: camera.position.clone(), p1: new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
+    tStart: controls.target.clone(), tEnd: new THREE.Vector3(p.tgt[0], p.tgt[1], p.tgt[2]),
+    f0: camera.fov, f1: p.fov
+  };
+}
+
+function updateAutoWalls() {
+  if (!activeRoot) return;
+  const mode = state.walls;
+  const showCeil = mode === "full" || (mode === "auto" && camera.position.y < 2.75 && !state.cutOn);
+  for (const o of sceneParts.ceiling) o.visible = showCeil;
+  if (mode === "full") {
+    for (const o of sceneParts.allWalls) { o.visible = true; o.scale.y = 1; }
+  } else if (mode === "hide") {
+    for (const o of sceneParts.allWalls) o.visible = false;
+  } else if (mode === "half") {
+    for (const o of sceneParts.allWalls) { o.visible = true; o.scale.y = 0.42; }
+    for (const o of sceneParts.ceiling) o.visible = false;
+  } else {
+    for (const o of sceneParts.allWalls) { o.visible = true; o.scale.y = 1; }
+    const hideWest = camera.position.x < -0.76;
+    const hideSouth = camera.position.z > 1.62;
+    const hideNorth = camera.position.z < -1.62;
+    const hideEast = camera.position.x > 0.96;
+    for (const o of sceneParts.westWalls) o.visible = !hideWest;
+    for (const o of sceneParts.southWalls) o.visible = !hideSouth;
+    for (const o of sceneParts.northWalls) o.visible = !hideNorth;
+    for (const o of sceneParts.eastWalls) o.visible = !hideEast;
+  }
+}
+
+function applyVisualState() {
+  clipPlane.constant = state.cutHeight;
+  const planes = state.cutOn ? [clipPlane] : [];
+  for (const m of sceneParts.allMats) { m.clippingPlanes = planes; m.needsUpdate = true; }
+  updateAutoWalls();
+  document.querySelectorAll("#seg-walls button").forEach((b) => b.classList.toggle("on", b.dataset.walls === state.walls));
+  document.getElementById("sw-cut").classList.toggle("on", state.cutOn);
+  document.getElementById("cut-wrap").style.display = state.cutOn ? "block" : "none";
+  document.getElementById("cut-val").textContent = state.cutHeight.toFixed(2) + " m";
+  document.getElementById("sw-dims").classList.toggle("on", state.dimsOn);
+  document.getElementById("sw-clean").classList.toggle("on", state.clean);
+  document.body.classList.toggle("clean", state.clean);
+  document.getElementById("labels").style.display = state.dimsOn ? "block" : "none";
+}
+
+const labelsEl = document.getElementById("labels");
+const pinEls = PINS.map((pin) => {
+  const el = document.createElement("div");
+  el.className = "mlabel";
+  el.innerHTML = "<span></span><small></small>";
+  labelsEl.appendChild(el);
+  return { pin, el, v: new THREE.Vector3(pin.pos[0], pin.pos[1], pin.pos[2]) };
+});
+
+function updatePinText() {
+  for (const item of pinEls) {
+    const pair = item.pin[lang];
+    item.el.firstChild.textContent = pair[0];
+    item.el.lastChild.textContent = pair[1];
+  }
+}
+
+function projectPins() {
+  if (!state.dimsOn) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  for (const item of pinEls) {
+    const p = item.v.clone().project(camera);
+    if (p.z > 1 || p.z < -1) { item.el.style.display = "none"; continue; }
+    const x = (p.x * 0.5 + 0.5) * w, y = (-p.y * 0.5 + 0.5) * h;
+    if (x < 36 || x > w - 36 || y < 56 || y > h - 60) { item.el.style.display = "none"; }
+    else { item.el.style.display = "block"; item.el.style.left = x.toFixed(1) + "px"; item.el.style.top = y.toFixed(1) + "px"; }
+  }
+}
+
+function renderVersionUI() {
+  const activeV = VERSIONS.find((x) => x.id === state.versionId) || VERSIONS[0];
+  document.getElementById("ver-label").textContent = activeV[lang].short;
+  document.getElementById("ver-dot").style.background = activeV.dot;
+  document.getElementById("ver-dot").style.boxShadow = "0 0 8px " + activeV.dot;
+  document.getElementById("spec-box").innerHTML = activeV[lang].spec;
+  const list = document.getElementById("ver-list");
+  list.innerHTML = "";
+  for (const v of VERSIONS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ver-btn" + (v.id === state.versionId ? " on" : "") + (!v.ready ? " soon" : "");
+    const badge = v.id === state.versionId ? I18N[lang].badge_active : (v.ready ? I18N[lang].badge_ready : I18N[lang].badge_soon);
+    btn.innerHTML = '<span class="ver-swatch" style="background:' + v.swatch + '"></span><span class="ver-info"><b>' + v[lang].name + '</b><small>' + v[lang].sub + '</small></span><span class="ver-badge">' + badge + '</span>';
+    if (v.ready) btn.onclick = () => { loadVersion(v.id).catch(showErr); setDrawer(false); };
+    list.appendChild(btn);
+  }
+}
+
+function applyLang(nextLang) {
+  lang = nextLang === "en" ? "en" : "es";
+  localStorage.setItem("c12_kitchen_lang", lang);
+  document.documentElement.lang = lang;
+  document.title = I18N[lang].title;
+  document.querySelectorAll("#lang button").forEach((b) => {
+    const on = b.dataset.lang === lang;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.dataset.i18n;
+    if (I18N[lang][k]) el.textContent = I18N[lang][k];
+  });
+  updatePinText();
+  renderVersionUI();
+}
+
+function setDrawer(open) {
+  document.getElementById("drawer").classList.toggle("open", open);
+  document.getElementById("backdrop").classList.toggle("open", open);
+}
+
+function showErr(err) {
+  const errEl = document.getElementById("err-box");
+  errEl.textContent = String(err && err.message ? err.message : err);
+  errEl.style.display = "block";
+  const sp = document.querySelector(".spin");
+  if (sp) sp.style.display = "none";
+}
+
+document.getElementById("btn-menu").onclick = () => setDrawer(true);
+document.getElementById("btn-close").onclick = () => setDrawer(false);
+document.getElementById("backdrop").onclick = () => setDrawer(false);
+document.getElementById("btn-fs").onclick = () => {
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => { state.clean = !state.clean; applyVisualState(); });
+  } else if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  } else { state.clean = !state.clean; applyVisualState(); }
+};
+document.getElementById("btn-restore").onclick = () => { state.clean = false; applyVisualState(); };
+document.querySelectorAll("#lang button").forEach((b) => { b.onclick = () => applyLang(b.dataset.lang); });
+document.querySelectorAll("[data-cam]").forEach((b) => {
+  b.onclick = () => { applyPreset(b.dataset.cam, false); if (b.closest("#drawer")) setDrawer(false); };
+});
+document.querySelectorAll("#seg-walls button").forEach((b) => { b.onclick = () => { state.walls = b.dataset.walls; applyVisualState(); }; });
+document.getElementById("sw-cut").onclick = () => { state.cutOn = !state.cutOn; applyVisualState(); };
+document.getElementById("rng-cut").oninput = (e) => { state.cutHeight = parseFloat(e.target.value); applyVisualState(); };
+document.getElementById("sw-dims").onclick = () => { state.dimsOn = !state.dimsOn; applyVisualState(); };
+document.getElementById("sw-clean").onclick = () => { state.clean = !state.clean; if (state.clean) setDrawer(false); applyVisualState(); };
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.__kitchenViewer = {
+  state, setLang: applyLang, setPreset: (p) => applyPreset(p, true),
+  setWalls: (w) => { state.walls = w; applyVisualState(); },
+  setDims: (on) => { state.dimsOn = !!on; applyVisualState(); },
+  setDrawer, versions: VERSIONS
+};
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (camAnim) {
+    const t = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    controls.target.lerpVectors(camAnim.tStart, camAnim.tEnd, e);
+    camera.fov = camAnim.f0 + (camAnim.f1 - camAnim.f0) * e;
+    camera.updateProjectionMatrix();
+    if (t >= 1) camAnim = null;
+  }
+  controls.update();
+  if (state.walls === "auto") updateAutoWalls();
+  projectPins();
+  renderer.render(scene, camera);
+}
+
+applyLang(lang);
+applyPreset("hero", true);
+requestAnimationFrame(animate);
+loadVersion("v1").catch(showErr);
+</script>
+</body>
+</html>
