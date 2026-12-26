@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Casa #2 (Casa Prado) — Visor 3D Ligero (Teléfono)</title>
+<style>html,body{margin:0;height:100%;background:#dfe6ee;font-family:sans-serif}#s{padding:24px;color:#334}</style>
+</head><body>
+<div id="s">Cargando modelo 3D…</div>
+<script>
+(async () => {
+  const names = ["p0.b64","p1.b64","p2.b64","p3.b64","p4.b64","p5.b64"];
+  const texts = await Promise.all(names.map(n => fetch(n, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(n + " " + r.status); return r.text(); })));
+  const b64 = texts.join("").replace(/\s+/g, "");
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const html = new TextDecoder("utf-8").decode(bytes);
+  document.open();
+  document.write(html);
+  document.close();
+})().catch(e => { const s = document.getElementById("s"); if (s) s.textContent = "No se pudo cargar el modelo: " + e.message; });
+</script>
+</body></html>
